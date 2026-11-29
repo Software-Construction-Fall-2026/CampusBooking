@@ -3,6 +3,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import ResourceManager, { ResourceError } from '#lib/server/ResourceManager.js';
 import Roles from '#lib/server/auth/Roles.js';
 import authenticationManager from '#lib/server/auth/AuthenticationManager.js';
+import reservationManager from "#lib/server/reservations/ReservationManager.js";
 
 export async function load({ locals }) {
     if (!locals.user) {
@@ -15,9 +16,61 @@ export async function load({ locals }) {
 
     const resourceManager = new ResourceManager();
     const resources = await resourceManager.getResources();
+    const reservations = await getReservationRows(locals.user);
 
-    return { resources };
+    return { resources, reservations };
 }
+
+// Gets all reservations with the user names and statuses
+async function getReservationRows(administrator) {
+    const { upcoming, past } = await reservationManager.getAllReservations(administrator);
+    const allReservations = [...upcoming, ...past];
+
+    // Get all users by ID 
+    const users = new Map();
+    for (const reservation of allReservations) {
+        if (!users.has(reservation.userId)) {
+            const user = await authenticationManager.getUserById(reservation.userId);
+            users.set(reservation.userId, user);
+        }
+    }
+
+    const rows = [];
+    for (const reservation of upcoming) {
+        rows.push(toRow(reservation, users, 'Confirmed'));
+    }
+    for (const reservation of past) {
+        rows.push(toRow(reservation, users, getPastStatus(reservation)));
+    }
+    return rows;
+}
+
+function getPastStatus(reservation) {
+    if(reservation.status === "cancelled"){
+        return "Cancelled";
+    }
+    return 'Completed';
+}
+
+// Makes a row to send to the frontend for a reservation
+function toRow(reservation, users, statusLabel) {
+    const user = users.get(reservation.userId);
+
+    let userName = 'Unknown user';
+    let userRole = '';
+    if(user){
+        userName = user.getName();
+        userRole = user.getRole();
+    }
+
+    return {
+        ...reservation,
+        userName,
+        userRole,
+        statusLabel
+    };
+}
+
 
 export const actions = {
     addResource: async ({ request, locals }) => {

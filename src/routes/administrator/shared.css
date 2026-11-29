@@ -1,0 +1,31 @@
+h1 {
+	color: #07234a;
+	font-weight: 700;
+}
+
+.card {
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+.card-header {
+	background-color: #07234a;
+	color: white;
+	padding: 18px;
+}
+
+.card-body {
+	padding: 25px;
+}
+
+.add-button {
+	background-color: #ff8200;
+	color: white;
+	font-weight: 600;
+	padding: 10px 25px;
+}
+
+.add-button:hover {
+	background-color: #e67300;
+	color: white;
+}
