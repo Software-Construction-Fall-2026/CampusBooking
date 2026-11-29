@@ -1,5 +1,8 @@
 
 <script>
+    import AllReservationsCard from "./AllReservationsCard.svelte";
+    import MakeReservationCard from "./MakeReservationCard.svelte";
+
     let { data, form } = $props();
 
     let name = $state('');
@@ -151,6 +154,9 @@
             </form>
         </div>
     </div>
+
+    <MakeReservationCard  {data} {form} />
+    <AllReservationsCard {data} {form} />
 </div>
 
 <style>
