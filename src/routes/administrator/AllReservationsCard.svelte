@@ -1,8 +1,9 @@
 <script>
+	import { enhance } from '$app/forms';
 	import { formatDate } from '#lib/utils/datetime.js';
 	import './shared.css';
 
-	let { data } = $props();
+	let { data, form } = $props();
 
 	// Badge color for each reservation status
 	const badgeClasses = {
@@ -22,7 +23,54 @@
 			return userName.includes(text) || resourceName.includes(text);
 		})
 	);
+
+	let openMenuId = $state(null);
+	let menuTop = $state(0);
+	let menuRight = $state(0);
+
+	// Opens the reservation row menu
+	function toggleMenu(event, reservationId) {
+		if (openMenuId === reservationId) {
+			closeMenu();
+			return;
+		}
+
+		const button = event.currentTarget.getBoundingClientRect();
+		menuTop = button.bottom + 4;
+		menuRight = window.innerWidth - button.right;
+		openMenuId = reservationId;
+	}
+
+	function closeMenu() {
+		openMenuId = null;
+	}
+
+	// Confirms before cancelling the user reservation
+	function confirmCancel(reservation) {
+		return ({ cancel }) => {
+			const message = `Cancel ${reservation.userName}'s reservation for ${reservation.resourceName} on ${formatDate(reservation.date)}, ${reservation.timeLabel}?`;
+			if (!confirm(message)) {
+				cancel();
+				return;
+			}
+			openMenuId = null;
+		};
+	}
+
+	// Closes the reservation row menu
+	function closeOnOutsideClick(event) {
+		const clickedMenu = event.target.closest('.reservation-menu, .menu-button');
+		if (!clickedMenu) {
+			closeMenu();
+		}
+	}
 </script>
+
+<svelte:window
+	onclick={closeOnOutsideClick}
+	onscroll={closeMenu}
+	onresize={closeMenu}
+/>
 
 <div class="card shadow-sm mt-4 rounded">
 	<div class="card-header">
@@ -30,6 +78,18 @@
 	</div>
 
 	<div class="card-body">
+		{#if form?.cancelSuccess}
+			<div class="alert alert-success" role="status">
+				{form.cancelSuccess}
+			</div>
+		{/if}
+
+		{#if form?.cancelError}
+			<div class="alert alert-danger" role="alert">
+				{form.cancelError}
+			</div>
+		{/if}
+
 		<div class="table-responsive">
 			<!-- Search bar -->
 			<div class="input-group mb-3">
@@ -88,14 +148,42 @@
 								</span>
 							</td>
 							<td class="text-end">
-								<button
-									type="button"
-									class="btn btn-sm btn-light"
-									aria-label="Manage reservation"
-									title="Manage reservation"
-								>
-									<i class="bi bi-three-dots-vertical"></i>
-								</button>
+								{#if reservation.statusLabel === 'Confirmed'}
+									<button
+										type="button"
+										class="btn btn-sm btn-light menu-button"
+										aria-label="Manage reservation"
+										aria-expanded={openMenuId === reservation.id}
+										title="Manage reservation"
+										onclick={(event) => toggleMenu(event, reservation.id)}
+									>
+										<i class="bi bi-three-dots-vertical"></i>
+									</button>
+
+									{#if openMenuId === reservation.id}
+										<div
+											class="dropdown-menu show reservation-menu text-start"
+											style:top="{menuTop}px"
+											style:right="{menuRight}px"
+										>
+											<form
+												method="POST"
+												action="?/cancelReservation"
+												use:enhance={confirmCancel(reservation)}
+											>
+												<input
+													type="hidden"
+													name="reservationId"
+													value={reservation.id}
+												/>
+												<button type="submit" class="dropdown-item text-danger">
+													<i class="bi bi-x-circle me-2"></i>
+													Cancel reservation
+												</button>
+											</form>
+										</div>
+									{/if}
+								{/if}
 							</td>
 						</tr>
 					{:else}
@@ -116,5 +204,10 @@
 		color: #07234a;
 		font-size: 0.85rem;
 		text-transform: uppercase;
+	}
+
+	.reservation-menu {
+		position: fixed;
+		z-index: 1030;
 	}
 </style>

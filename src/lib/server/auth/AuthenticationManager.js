@@ -331,6 +331,28 @@ class AuthenticationManager {
 			passwordHash: userDocument.passwordHash
 		});
 	}
+
+	/**
+	 * Loads all users with the given role.
+	 * @param {string} role The role to look for (student, faculty, or admin).
+	 * @returns {Promise<User[]>} The users with that role.
+	 */
+	async getUsersByRole(role) {
+		const userDocuments = await dataManager.load({
+			collection: CONSTANTS.USERS_COLLECTION,
+			filters: [{ field: 'role', operator: '==', value: role }]
+		});
+
+		return userDocuments.map((userDocument) => {
+			return new User({
+				userId: userDocument.id,
+				email: userDocument.email,
+				name: userDocument.name,
+				role: userDocument.role,
+				passwordHash: userDocument.passwordHash
+			});
+		});
+	}
 }
 
 // The manager is shared/cached across imports

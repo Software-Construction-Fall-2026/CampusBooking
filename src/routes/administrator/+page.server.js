@@ -1,9 +1,11 @@
-
 import { fail, redirect } from '@sveltejs/kit';
 import ResourceManager, { ResourceError } from '#lib/server/ResourceManager.js';
 import Roles from '#lib/server/auth/Roles.js';
 import authenticationManager from '#lib/server/auth/AuthenticationManager.js';
-import reservationManager from "#lib/server/reservations/ReservationManager.js";
+import reservationManager, {
+	ReservationError
+} from '#lib/server/reservations/ReservationManager.js';
+import { formatDate } from '#lib/utils/datetime.js';
 
 export async function load({ locals }) {
     if (!locals.user) {
@@ -14,11 +16,33 @@ export async function load({ locals }) {
         redirect(303, '/');
     }
 
-    const resourceManager = new ResourceManager();
-    const resources = await resourceManager.getResources();
-    const reservations = await getReservationRows(locals.user);
+	const resourceManager = new ResourceManager();
+	const resources = await resourceManager.getResources();
+	const reservations = await getReservationRows(locals.user);
+	const users = await getReservableUsers();
+	const bookingWindow = reservationManager.getBookingWindow();
 
-    return { resources, reservations };
+	return { resources, reservations, users, bookingWindow };
+}
+
+// Gets students and faculty user details
+async function getReservableUsers() {
+	const students = await authenticationManager.getUsersByRole(
+		Roles.ROLES.STUDENT
+	);
+	const faculty = await authenticationManager.getUsersByRole(
+		Roles.ROLES.FACULTY
+	);
+
+	const users = [...students, ...faculty].map((user) => ({
+		id: user.getUserId(),
+		name: user.getName(),
+		email: user.getEmail(),
+		role: user.getRole()
+	}));
+
+	users.sort((a, b) => a.name.localeCompare(b.name));
+	return users;
 }
 
 // Gets all reservations with the user names and statuses
@@ -71,7 +95,6 @@ function toRow(reservation, users, statusLabel) {
     };
 }
 
-
 export const actions = {
     addResource: async ({ request, locals }) => {
         if (!locals.user) {
@@ -120,6 +143,75 @@ export const actions = {
 
             console.error('Failed to add resource:', error);
             return fail(500, { error: 'Unable to add resource. Please try again.' });
-        }
-    }
+		}
+	},
+	// Makes a reservation on behalf of a student or faculty member
+	makeReservation: async ({ request, locals }) => {
+		if (!locals.user) {
+			redirect(303, '/auth/login');
+		}
+
+		const formData = await request.formData();
+		const userId = formData.get('userId');
+		const resourceId = formData.get('resourceId');
+		const date = formData.get('date');
+		const startHour = Number(formData.get('startHour'));
+		if (!userId || !resourceId) {
+			return fail(400, {
+				reservationError:
+					'Please choose a user and a resource from the suggestions.'
+			});
+		}
+
+		try {
+			// Checks the admin role, the user, the slot, and notifies the user
+			const reservation = await reservationManager.makeReservationForUser(
+				locals.user,
+				userId,
+				resourceId,
+				date,
+				startHour
+			);
+
+			return {
+				reservationSuccess: `Reservation confirmed for ${formatDate(reservation.getDate())}, ${reservation.getTimeLabel()}.`
+			};
+		} catch (err) {
+			if (err instanceof ReservationError) {
+				return fail(400, { reservationError: err.message });
+			}
+
+			console.error('Failed to make reservation for user:', err);
+			return fail(500, {
+				reservationError: 'Something went wrong, please try again.'
+			});
+		}
+	},
+	// Cancels any student or faculty member's upcoming reservation
+	cancelReservation: async ({ request, locals }) => {
+		if (!locals.user) {
+			redirect(303, '/auth/login');
+		}
+
+		const formData = await request.formData();
+		const reservationId = formData.get('reservationId');
+
+		try {
+			// Checks the admin role, and notifies the owner
+			await reservationManager.cancelReservationForUser(
+				locals.user,
+				reservationId
+			);
+			return { cancelSuccess: 'Reservation successfully cancelled' };
+		} catch (err) {
+			if (err instanceof ReservationError) {
+				return fail(400, { cancelError: err.message });
+			}
+
+			console.error('Failed to cancel reservation for user:', err);
+			return fail(500, {
+				cancelError: 'Something went wrong, please try again.'
+			});
+		}
+	}
 };
