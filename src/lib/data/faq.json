@@ -1,0 +1,22 @@
+[
+  {
+    "question": "How can I book a classroom or equipment?",
+    "answer": "Go to Browse Resources, select a resource, and click Reserve. Choose an available date and time, review the reservation details, and confirm."
+  },
+  {
+    "question": "How can I view my reservations?",
+    "answer": "Select My Reservations from the navigation bar to view your upcoming and past reservations, including their current status."
+  },
+  {
+    "question": "How do I cancel a booking?",
+    "answer": "Open My Reservations, locate the booking, and click Cancel. The time slot will immediately become available to other users."
+  },
+  {
+    "question": "Why can't I select a particular time slot?",
+    "answer": "A time slot may be unavailable because it has already been booked or has passed. Try selecting a different time or another resource."
+  },
+  {
+    "question": "How can I stay informed about reservation changes?",
+    "answer": "You will receive a notification when a reservation is created, cancelled, or updated. Visit Notifications to review your updates."
+  }
+]

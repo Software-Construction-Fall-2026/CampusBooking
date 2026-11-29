@@ -13,7 +13,7 @@
 		{ href: '/', label: 'Dashboard', icon: 'bi-grid' },
 		{ href: '/resources', label: 'Browse Resources', icon: 'bi-search' },
 		{ href: '/reservations', label: 'My Reservations', icon: 'bi-calendar3' },
-		{ href: '/notifications', label: 'Notifications', icon: 'bi-bell' }
+		{ href: '/notifications', label: 'Notifications', icon: 'bi-bell' },
 	];
 
 	// Gets user's full name initials, like "AM"
