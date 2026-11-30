@@ -145,7 +145,120 @@ export const actions = {
             return fail(500, { error: 'Unable to add resource. Please try again.' });
 		}
 	},
-	// Makes a reservation on behalf of a student or faculty member
+	// Allows an administrator to edit an existing resource
+	    editResource: async ({ request, locals }) => {
+        if (!locals.user) {
+            return fail(401, {
+                resourceError: 'You must be logged in.'
+            });
+        }
+
+        if (!authenticationManager.hasRole(locals.user, Roles.ROLES.ADMINISTRATOR)) {
+            return fail(403, {
+                resourceError: 'Only administrators can edit resources.'
+            });
+        }
+
+        const formData = await request.formData();
+        const resourceId = String(formData.get('resourceId') ?? '').trim();
+
+        if (!resourceId) {
+            return fail(400, {
+                resourceError: 'Please select a resource.'
+            });
+        }
+
+        const details = {
+            name: String(formData.get('name') ?? '').trim(),
+            type: String(formData.get('type') ?? '').trim(),
+            building: String(formData.get('building') ?? '').trim(),
+            description: String(formData.get('description') ?? '').trim(),
+            room: String(formData.get('room') ?? '').trim()
+        };
+
+        const capacityInput = String(formData.get('capacity') ?? '').trim();
+
+        if (capacityInput !== '') {
+            details.capacity = Number(capacityInput);
+        }
+
+        try {
+            const resourceManager = new ResourceManager();
+
+            await resourceManager.editResource(
+                locals.user,
+                resourceId,
+                details
+            );
+
+            return {
+                resourceSuccess: 'Resource updated successfully!'
+            };
+        } catch (error) {
+            if (error instanceof ResourceError) {
+                return fail(400, {
+                    resourceError: error.message
+                });
+            }
+
+            console.error('Failed to edit resource:', error);
+
+            return fail(500, {
+                resourceError: 'Unable to edit resource. Please try again.'
+            });
+        }
+    },
+	    // Allows an administrator to remove an existing resource
+    removeResource: async ({ request, locals }) => {
+        if (!locals.user) {
+            return fail(401, {
+                resourceError: 'You must be logged in.'
+            });
+        }
+
+        if (!authenticationManager.hasRole(locals.user, Roles.ROLES.ADMINISTRATOR)) {
+            return fail(403, {
+                resourceError: 'Only administrators can remove resources.'
+            });
+        }
+
+        const formData = await request.formData();
+        const resourceId = String(formData.get('resourceId') ?? '').trim();
+
+        if (!resourceId) {
+            return fail(400, {
+                resourceError: 'Please select a resource.'
+            });
+        }
+
+        try {
+            const resourceManager = new ResourceManager();
+
+            await resourceManager.removeResource(
+                locals.user,
+                resourceId,
+                reservationManager
+            );
+
+            return {
+                resourceSuccess: 'Resource removed successfully!'
+            };
+        } catch (error) {
+            if (error instanceof ResourceError) {
+                return fail(400, {
+                    resourceError: error.message
+                });
+            }
+
+            console.error('Failed to remove resource:', error);
+
+            return fail(500, {
+                resourceError: 'Unable to remove resource. Please try again.'
+            });
+        }
+    },
+
+    // Makes a reservation on behalf of a student or faculty member
 	makeReservation: async ({ request, locals }) => {
 		if (!locals.user) {
 			redirect(303, '/auth/login');

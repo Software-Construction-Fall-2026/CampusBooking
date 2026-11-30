@@ -2,6 +2,7 @@
 <script>
     import AllReservationsCard from "./AllReservationsCard.svelte";
     import MakeReservationCard from "./MakeReservationCard.svelte";
+    import ManageResourcesCard from './ManageResourcesCard.svelte';
 
     let { data, form } = $props();
 
@@ -155,6 +156,7 @@
         </div>
     </div>
 
+    <ManageResourcesCard resources={data.resources} {form} />
     <MakeReservationCard  {data} {form} />
     <AllReservationsCard {data} {form} />
 </div>
