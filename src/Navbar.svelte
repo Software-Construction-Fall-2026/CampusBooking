@@ -9,12 +9,21 @@
 	// Used for mobile screens when sidebar collapses
 	let isOpen = $state(false);
 
-	const links = [
+	const links = $derived([
 		{ href: '/', label: 'Dashboard', icon: 'bi-grid' },
 		{ href: '/resources', label: 'Browse Resources', icon: 'bi-search' },
 		{ href: '/reservations', label: 'My Reservations', icon: 'bi-calendar3' },
 		{ href: '/notifications', label: 'Notifications', icon: 'bi-bell' },
-	];
+		...(user?.role === 'admin'
+			? [
+					{
+						href: '/administrator',
+						label: 'Administrator',
+						icon: 'bi-shield-lock'
+					}
+				]
+			: [])
+	]);
 
 	// Gets user's full name initials, like "AM"
 	const initials = $derived(
